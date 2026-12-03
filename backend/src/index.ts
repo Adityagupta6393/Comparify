@@ -3,6 +3,8 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { connectDB } from "./config/db";
 import { DummyJsonAdapter } from "./adapters/dummyjson.adapter";
+import { FakeStoreAdapter } from "./adapters/fakestore.adapter";
+import { ProductSearchService } from "./services/product-search.service";
 
 dotenv.config();
 
@@ -16,16 +18,17 @@ app.get("/health", (_req: Request, res: Response) => {
   res.json({ status: "ok" });
 });
 
-const dummyJson = new DummyJsonAdapter();
+const searchService = new ProductSearchService([
+  new DummyJsonAdapter(),
+  new FakeStoreAdapter(),
+]);
 
-app.get("/api/test/dummyjson", async (req: Request, res: Response) => {
-  const q = String(req.query.q ?? "phone");
-  try {
-    res.json(await dummyJson.search(q));
-  } catch (error) {
-    console.error(error);
-    res.status(502).json({ error: "Failed to fetch from DummyJSON" });
+app.get("/api/test/search", async (req: Request, res: Response) => {
+  const q = String(req.query.q ?? "").trim();
+  if (!q) {
+    return res.status(400).json({ error: "Query parameter 'q' is required" });
   }
+  res.json(await searchService.search(q));
 });
 
 const start = async () => {
