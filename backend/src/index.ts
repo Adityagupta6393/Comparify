@@ -2,6 +2,7 @@ import express, { Request, Response } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { connectDB } from "./config/db";
+import { DummyJsonAdapter } from "./adapters/dummyjson.adapter";
 
 dotenv.config();
 
@@ -13,6 +14,18 @@ app.use(express.json());
 
 app.get("/health", (_req: Request, res: Response) => {
   res.json({ status: "ok" });
+});
+
+const dummyJson = new DummyJsonAdapter();
+
+app.get("/api/test/dummyjson", async (req: Request, res: Response) => {
+  const q = String(req.query.q ?? "phone");
+  try {
+    res.json(await dummyJson.search(q));
+  } catch (error) {
+    console.error(error);
+    res.status(502).json({ error: "Failed to fetch from DummyJSON" });
+  }
 });
 
 const start = async () => {
