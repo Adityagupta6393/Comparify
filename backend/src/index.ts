@@ -5,6 +5,8 @@ import { connectDB } from "./config/db";
 import { DummyJsonAdapter } from "./adapters/dummyjson.adapter";
 import { FakeStoreAdapter } from "./adapters/fakestore.adapter";
 import { ProductSearchService } from "./services/product-search.service";
+import { ShopSimAdapter } from "./adapters/shopsim.adapter";
+import { groupProducts } from "./services/product-matcher";
 
 dotenv.config();
 
@@ -21,6 +23,7 @@ app.get("/health", (_req: Request, res: Response) => {
 const searchService = new ProductSearchService([
   new DummyJsonAdapter(),
   new FakeStoreAdapter(),
+  new ShopSimAdapter(),
 ]);
 
 app.get("/api/test/search", async (req: Request, res: Response) => {
@@ -29,6 +32,15 @@ app.get("/api/test/search", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Query parameter 'q' is required" });
   }
   res.json(await searchService.search(q));
+});
+
+app.get("/api/test/groups", async (req: Request, res: Response) => {
+  const q = String(req.query.q ?? "").trim();
+  if (!q) {
+    return res.status(400).json({ error: "Query parameter 'q' is required" });
+  }
+  const { products, errors } = await searchService.search(q);
+  res.json({ groups: groupProducts(products), errors });
 });
 
 const start = async () => {
