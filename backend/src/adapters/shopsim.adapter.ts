@@ -4,8 +4,12 @@ import { DummyJsonAdapter } from "./dummyjson.adapter";
 
 // Simulated store for demo purposes: re-prices and re-titles DummyJSON products
 export class ShopSimAdapter implements ProductAdapter {
-  readonly name = "shopsim";
   private readonly base = new DummyJsonAdapter();
+
+  constructor(
+    readonly name: string = "shopsim",
+    private readonly seed: number = 0
+  ) {}
 
   async search(query: string): Promise<Product[]> {
     const items = await this.base.search(query);
@@ -14,13 +18,14 @@ export class ShopSimAdapter implements ProductAdapter {
 
   private simulate(p: Product): Product {
     const n = Number(p.id.split("-").pop());
+    const k = n + this.seed;
 
-    const priceFactor = 0.9 + ((n * 7) % 26) / 100; // 0.90 to 1.15
-    const ratingShift = (((n * 3) % 9) - 4) / 10; // -0.4 to +0.4
+    const priceFactor = 0.9 + ((k * 7) % 26) / 100; // 0.90 to 1.15
+    const ratingShift = (((k * 3) % 9) - 4) / 10; // -0.4 to +0.4
 
     let title = p.title;
-    if (n % 3 === 0) title = `${p.title} - New Sealed`;
-    else if (n % 3 === 1) title = `${p.title} (Official Warranty)`;
+    if (k % 3 === 0) title = `${p.title} - New Sealed`;
+    else if (k % 3 === 1) title = `${p.title} (Official Warranty)`;
 
     return {
       ...p,
@@ -33,7 +38,7 @@ export class ShopSimAdapter implements ProductAdapter {
         p.rating === undefined
           ? undefined
           : Math.min(5, Math.max(0, Math.round((p.rating + ratingShift) * 10) / 10)),
-      productUrl: `https://example.com/shopsim/products/${n}`,
+      productUrl: `https://example.com/${this.name}/products/${n}`,
     };
   }
 }

@@ -18,19 +18,40 @@ interface DummyJsonResponse {
   products: DummyJsonProduct[];
 }
 
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const cache = new Map<string, { at: number; data: Promise<Product[]> }>();
+
 export class DummyJsonAdapter implements ProductAdapter {
   readonly name = "dummyjson";
 
   async search(query: string): Promise<Product[]> {
+    const key = query.trim().toLowerCase();
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data;
+
+    const data = this.fetchProducts(query);
+    cache.set(key, { at: Date.now(), data });
+    data.catch(() => cache.delete(key)); // don't keep failed requests
+    return data;
+  }
+
+  private async fetchProducts(query: string): Promise<Product[]> {
     const url = `https://dummyjson.com/products/search?q=${encodeURIComponent(query)}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    let lastError: unknown;
 
-    if (!res.ok) {
-      throw new Error(`DummyJSON request failed with status ${res.status}`);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        if (!res.ok) {
+          throw new Error(`DummyJSON request failed with status ${res.status}`);
+        }
+        const data = (await res.json()) as DummyJsonResponse;
+        return data.products.map((p) => this.toProduct(p));
+      } catch (error) {
+        lastError = error;
+      }
     }
-
-    const data = (await res.json()) as DummyJsonResponse;
-    return data.products.map((p) => this.toProduct(p));
+    throw lastError;
   }
 
   private toProduct(p: DummyJsonProduct): Product {

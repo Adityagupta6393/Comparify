@@ -24,7 +24,8 @@ app.get("/health", (_req: Request, res: Response) => {
 const searchService = new ProductSearchService([
   new DummyJsonAdapter(),
   new FakeStoreAdapter(),
-  new ShopSimAdapter(),
+  new ShopSimAdapter("shopsim", 0),
+  new ShopSimAdapter("budgetbazaar", 5)
 ]);
 
 app.get("/api/test/search", async (req: Request, res: Response) => {

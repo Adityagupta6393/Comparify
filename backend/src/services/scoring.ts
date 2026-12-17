@@ -17,7 +17,8 @@ export interface ComparedGroup {
   title: string;
   offers: ScoredOffer[];
   bestOfferId?: string;
-  savings: number; // highest in-stock price minus the best pick's price
+  savings: number | null;
+  priceSpread: number;
 }
 
 const round = (n: number, decimals = 1): number => {
@@ -63,7 +64,12 @@ export const scoreGroup = (
 
   const best = scored.find((o) => !isOutOfStock(o));
   const inStockPrices = scored.filter((o) => !isOutOfStock(o)).map((o) => o.price);
-  const savings = best ? round(Math.max(...inStockPrices) - best.price, 2) : 0;
+  const allPrices = scored.map((o) => o.price);
+
+  const savings = best
+    ? round(Math.max(...inStockPrices) - best.price, 2)
+    : null;
+  const priceSpread = round(Math.max(...allPrices) - Math.min(...allPrices), 2);
 
   return {
     id: group.id,
@@ -71,6 +77,7 @@ export const scoreGroup = (
     offers: scored,
     bestOfferId: best?.id,
     savings,
+    priceSpread,
   };
 };
 
