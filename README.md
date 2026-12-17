@@ -29,7 +29,7 @@ npm run dev
 
 ## Roadmap
 - [x] Project setup (backend, frontend, MongoDB)
-- [ ] Product source adapters
-- [ ] Product matching and comparison logic
+- [x] Product source adapters
+- [x] Product matching and comparison logic
 - [ ] Search and comparison UI
 - [ ] Caching and deployment

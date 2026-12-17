@@ -6,8 +6,7 @@ import { DummyJsonAdapter } from "./adapters/dummyjson.adapter";
 import { FakeStoreAdapter } from "./adapters/fakestore.adapter";
 import { ProductSearchService } from "./services/product-search.service";
 import { ShopSimAdapter } from "./adapters/shopsim.adapter";
-import { groupProducts } from "./services/product-matcher";
-import { compareGroups } from "./services/scoring";
+import { createCompareRouter } from "./routes/compare.routes";
 
 dotenv.config();
 
@@ -28,31 +27,7 @@ const searchService = new ProductSearchService([
   new ShopSimAdapter("budgetbazaar", 5)
 ]);
 
-app.get("/api/test/search", async (req: Request, res: Response) => {
-  const q = String(req.query.q ?? "").trim();
-  if (!q) {
-    return res.status(400).json({ error: "Query parameter 'q' is required" });
-  }
-  res.json(await searchService.search(q));
-});
-
-app.get("/api/test/groups", async (req: Request, res: Response) => {
-  const q = String(req.query.q ?? "").trim();
-  if (!q) {
-    return res.status(400).json({ error: "Query parameter 'q' is required" });
-  }
-  const { products, errors } = await searchService.search(q);
-  res.json({ groups: groupProducts(products), errors });
-});
-
-app.get("/api/test/scored", async (req: Request, res: Response) => {
-  const q = String(req.query.q ?? "").trim();
-  if (!q) {
-    return res.status(400).json({ error: "Query parameter 'q' is required" });
-  }
-  const { products, errors } = await searchService.search(q);
-  res.json({ results: compareGroups(groupProducts(products)), errors });
-});
+app.use("/api/compare", createCompareRouter(searchService));
 
 const start = async () => {
   try {
