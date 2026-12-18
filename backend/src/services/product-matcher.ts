@@ -29,6 +29,9 @@ export const similarity = (a: string, b: string): number => {
   // Different model numbers means different products
   if (numericTokens(ta) !== numericTokens(tb)) return 0;
 
+  // "Pro" vs "Pro Max" (or "Plus", "Mini", ...) means different products
+  if (variantTokens(ta) !== variantTokens(tb)) return 0;
+
   const shared = [...ta].filter((t) => tb.has(t)).length;
   const total = new Set([...ta, ...tb]).size;
   return shared / total;
@@ -63,3 +66,10 @@ export const groupProducts = (
 
   return groups;
 };
+
+const VARIANT_WORDS = new Set([
+  "pro", "max", "plus", "mini", "ultra", "lite", "se", "xl", "fe",
+]);
+
+const variantTokens = (tokens: Set<string>): string =>
+  [...tokens].filter((t) => VARIANT_WORDS.has(t)).sort().join(",");
